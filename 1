@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Juego de Obstáculos con Preguntas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #cce7ff;
+      overflow: hidden;
+    }
+
+    h2 {
+      text-align: center;
+      margin: 10px;
+    }
+
+    #game {
+      width: 100%;
+      height: 300px;
+      background: linear-gradient(#87ceeb, #cce7ff);
+      position: relative;
+      overflow: hidden;
+      border-top: 3px solid #444;
+      border-bottom: 3px solid #444;
+    }
+
+    #player {
+      width: 40px;
+      height: 40px;
+      background: red;
+      position: absolute;
+      bottom: 0;
+      left: 20px;
+      border-radius: 5px;
+    }
+
+    .obstacle {
+      width: 40px;
+      height: 40px;
+      background: green;
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+
+    #questionBox {
+      position: fixed;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      border: 2px solid #444;
+      padding: 20px;
+      display: none;
+      z-index: 1000;
+      width: 300px;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+      border-radius: 8px;
+    }
+
+    #questionBox button {
+      margin-top: 10px;
+      display: block;
+      width: 100%;
+      padding: 8px;
+      border: none;
+      background: #3498db;
+      color: white;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #questionBox button:hover {
+      background: #2980b9;
+    }
+  </style>
+</head>
+<body>
+  <h2>Juego de Obstáculos con Preguntas</h2>
+  <div id="game">
+    <div id="player"></div>
+  </div>
+
+  <div id="questionBox">
+    <p id="questionText"></p>
+    <div id="options"></div>
+  </div>
+
+  <script>
+    const player = document.getElementById("player");
+    const game = document.getElementById("game");
+    const questionBox = document.getElementById("questionBox");
+    const questionText = document.getElementById("questionText");
+    const optionsDiv = document.getElementById("options");
+
+    let obstacles = [];
+    let gameInterval;
+    let speed = 3;
+    let inQuestion = false;
+
+    // Preguntas
+    const questions = [
+      {
+        q: "¿Cuál es la capital de Colombia?",
+        options: ["Bogotá", "Medellín", "Cali"],
+        answer: "Bogotá"
+      },
+      {
+        q: "¿Cuánto es 5 + 7?",
+        options: ["10", "12", "13"],
+        answer: "12"
+      },
+      {
+        q: "¿Qué planeta es conocido como el planeta rojo?",
+        options: ["Marte", "Júpiter", "Saturno"],
+        answer: "Marte"
+      }
+    ];
+
+    function startGame() {
+      gameInterval = setInterval(updateGame, 20);
+      setInterval(createObstacle, 4000);
+    }
+
+    function createObstacle() {
+      if (inQuestion) return;
+      const obstacle = document.createElement("div");
+      obstacle.classList.add("obstacle");
+      obstacle.style.right = "0px";
+      game.appendChild(obstacle);
+      obstacles.push(obstacle);
+    }
+
+    function updateGame() {
+      obstacles.forEach((obs, index) => {
+        let currentRight = parseInt(obs.style.right);
+        obs.style.right = currentRight + speed + "px";
+
+        // Colisión
+        const obsRect = obs.getBoundingClientRect();
+        const playerRect = player.getBoundingClientRect();
+
+        if (
+          playerRect.right > obsRect.left &&
+          playerRect.left < obsRect.right &&
+          playerRect.bottom > obsRect.top
+        ) {
+          // Mostrar pregunta
+          clearInterval(gameInterval);
+          inQuestion = true;
+          showQuestion();
+        }
+
+        // Eliminar obstáculos fuera de la pantalla
+        if (currentRight > window.innerWidth) {
+          obs.remove();
+          obstacles.splice(index, 1);
+        }
+      });
+    }
+
+    function showQuestion() {
+      let q = questions[Math.floor(Math.random() * questions.length)];
+      questionText.textContent = q.q;
+      optionsDiv.innerHTML = "";
+      q.options.forEach(opt => {
+        let btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === q.answer) {
+            questionBox.style.display = "none";
+            inQuestion = false;
+            startGame();
+          } else {
+            alert("Respuesta incorrecta 😢. Intenta de nuevo.");
+          }
+        };
+        optionsDiv.appendChild(btn);
+      });
+      questionBox.style.display = "block";
+    }
+
+    // Movimiento del jugador (salto con espacio)
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && !inQuestion) {
+        player.style.transition = "bottom 0.3s";
+        player.style.bottom = "100px";
+        setTimeout(() => {
+          player.style.bottom = "0px";
+        }, 300);
+      }
+    });
+
+    startGame();
+  </script>
+</body>
+</html>
